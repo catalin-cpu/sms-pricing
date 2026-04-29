@@ -1,1 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMS Pricing Model Dashboard — Touch Stay</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+  :root {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #e2e8f0;
+    --border2: #cbd5e1;
+    --text: #1e293b;
+    --text2: #475569;
+    --text3: #94a3b8;
+    --blue: #3b82f6;
+    --blue-dark: #2563eb;
+    --blue-light: #eff6ff;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --green-border: #bbf7d0;
+    --yellow: #d97706;
+    --yellow-bg: #fffbeb;
+    --yellow-border: #fde68a;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-border: #fecaca;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,.08), 0 2px 4px -1px rgba(0,0,0,.06);
+    --radius: 8px;
+    --radius-sm: 4px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .header-logo {
+    width: 32px; height: 32px;
+    background: var(--blue);
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 700; font-size: 13px;
+  }
+  .header h1 { font-size: 16px; font-weight: 600; }
+  .header span { color: var(--text3); font-size: 13px; margin-left: 4px; }
+
+  /* ── Main Layout ── */
+  .main { padding: 24px; max-width: 1200px; margin: 0 auto; }
+
+  /* ── Controls ── */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 700px) { .controls { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    box-shadow: var(--shadow);
+  }
+  .panel-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text3);
+    margin-bottom: 14px;
+  }
+  .field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .field-row:last-child { border-bottom: none; }
+  .field-label { color: var(--text2); font-size: 13px; }
+  .field-input {
+    width: 80px;
+    padding: 4px 8px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    text-align: right;
+    color: var(--text);
+    background: var(--surface);
+    transition: border-color .15s;
+  }
+  .field-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px rgba(59,130,246,.15); }
+  .field-value { font-weight: 600; font-size: 13px; }
+  .field-sub { font-size: 11px; color: var(--text3); }
+
+  /* ── Tabs ── */
+  .tabs-wrapper {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+  .tab-nav {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 12px 20px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color .15s, border-color .15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--blue-dark); border-bottom-color: var(--blue); background: var(--surface); }
+  .tab-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-weight: 600;
+  }
+  .badge-good { background: var(--green-bg); color: var(--green); }
+  .badge-bad { background: var(--red-bg); color: var(--red); }
+
+  .tab-pane { display: none; padding: 20px; }
+  .tab-pane.active { display: block; }
+
+  /* ── Tab header ── */
+  .tab-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .tab-title { font-size: 15px; font-weight: 600; }
+  .tab-desc { font-size: 13px; color: var(--text2); margin-top: 3px; max-width: 600px; }
+  .tab-controls { display: flex; align-items: center; gap: 12px; }
+
+  /* ── Tables ── */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead th {
+    background: var(--surface2);
+    padding: 10px 12px;
+    text-align: right;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--text3);
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+  }
+  thead th:first-child { text-align: left; }
+  tbody td {
+    padding: 10px 12px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  tbody td:first-child { text-align: left; font-weight: 500; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+
+  /* ── Status cells ── */
+  .cell-green { color: var(--green); font-weight: 600; }
+  .cell-yellow { color: var(--yellow); font-weight: 600; }
+  .cell-red { color: var(--red); font-weight: 600; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pill-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .pill-yellow { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border); }
+  .pill-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+  .row-green td { background: rgba(22,163,74,.04); }
+  .row-yellow td { background: rgba(217,119,6,.04); }
+  .row-red td { background: rgba(220,38,38,.04); }
+
+  /* ── Insight cards ── */
+  .insight-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .insight-card {
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .insight-card.green { background: var(--green-bg); border-color: var(--green-border); }
+  .insight-card.yellow { background: var(--yellow-bg); border-color: var(--yellow-border); }
+  .insight-card.red { background: var(--red-bg); border-color: var(--red-border); }
+  .insight-card .ic-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text3); }
+  .insight-card.green .ic-label { color: var(--green); }
+  .insight-card.yellow .ic-label { color: var(--yellow); }
+  .insight-card.red .ic-label { color: var(--red); }
+  .insight-card .ic-value { font-size: 22px; font-weight: 700; margin: 4px 0 2px; }
+  .insight-card .ic-sub { font-size: 12px; color: var(--text2); }
+
+  /* ── Slider ── */
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .slider-label { font-size: 13px; color: var(--text2); white-space: nowrap; }
+  input[type=range] {
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border2);
+    outline: none;
+    width: 200px;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--blue);
+    cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 0 0 1px var(--blue);
+  }
+  .slider-value {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--blue-dark);
+    min-width: 60px;
+  }
+  .slider-margin {
+    font-size: 12px;
+    color: var(--text2);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* ── Sections ── */
+  .section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0 20px;
+  }
+  .section-heading {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text3);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-heading span { color: var(--text2); font-weight: 500; text-transform: none; letter-spacing: 0; }
+
+  /* ── Inline input for tab 3 ── */
+  .inline-input-label {
+    font-size: 13px; color: var(--text2);
+  }
+  .inline-input {
+    width: 70px;
+    padding: 4px 8px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    text-align: right;
+    color: var(--text);
+    background: var(--surface);
+    transition: border-color .15s;
+  }
+  .inline-input:focus { outline: none; border-color: var(--blue); }
+
+  /* ── Footer note ── */
+  .footnote {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">TS</div>
+  <div>
+    <h1>SMS Pricing Model Dashboard <span>— Touch Stay Internal</span></h1>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="panel">
+      <div class="panel-title">Editable Assumptions</div>
+      <div class="field-row">
+        <label class="field-label" for="inp-stays">Stays per property per month</label>
+        <input class="field-input" id="inp-stays" type="number" min="1" max="60" value="12">
+      </div>
+      <div class="field-row">
+        <label class="field-label" for="inp-min-sms">Min SMS per stay</label>
+        <input class="field-input" id="inp-min-sms" type="number" min="1" max="20" value="1">
+      </div>
+      <div class="field-row">
+        <label class="field-label" for="inp-full-sms">Full SMS per stay</label>
+        <input class="field-input" id="inp-full-sms" type="number" min="1" max="20" value="4">
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Fixed Costs (Read-Only)</div>
+      <div class="field-row">
+        <span class="field-label">Blended cost per SMS</span>
+        <span class="field-value">$0.0304 <span class="field-sub">(weighted avg)</span></span>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Twilio US list price</span>
+        <span class="field-value">$0.0083</span>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Sinch EU average</span>
+        <span class="field-value">$0.0550</span>
+      </div>
+      <div class="field-row">
+        <span class="field-label field-sub">60% EU · 30% US · 10% AU mix</span>
+        <span class="field-value"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs-wrapper">
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-tab="tab1" role="tab">
+        <span class="tab-badge badge-good">✓</span> Proposed — 10% MRR
+      </button>
+      <button class="tab-btn" data-tab="tab2" role="tab">
+        <span class="tab-badge badge-bad">✗</span> Problem 1 — Fixed 200 SMS
+      </button>
+      <button class="tab-btn" data-tab="tab3" role="tab">
+        <span class="tab-badge badge-bad">✗</span> Problem 2 — Fixed SMS/Property
+      </button>
+      <button class="tab-btn" data-tab="tab4" role="tab">
+        📦 Packages
+      </button>
+    </nav>
+
+    <!-- TAB 1 -->
+    <div class="tab-pane active" id="tab1" role="tabpanel">
+      <div class="tab-header">
+        <div>
+          <div class="tab-title" id="t1-title">Proposed Model — 10% of MRR as SMS Budget</div>
+          <div class="tab-desc" id="t1-desc">Each account's SMS allowance = 10% of their MRR ÷ $0.0304 blended cost. Revenue-proportional and always sustainable.</div>
+        </div>
+        <div class="tab-controls">
+          <div class="slider-row">
+            <span class="slider-label">MRR %:</span>
+            <input type="range" id="mrr-pct-slider" min="5" max="30" value="10" step="1">
+            <span class="slider-value" id="mrr-pct-display">10%</span>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="t1-table">
+          <thead>
+            <tr>
+              <th>Properties</th>
+              <th>MRR ($)</th>
+              <th id="t1-budget-col">Budget ($)</th>
+              <th>Included SMS</th>
+              <th>Min Needs</th>
+              <th>Full Needs</th>
+              <th>Gap (Full)</th>
+              <th>Gap Cost ($)</th>
+              <th>Min Coverage</th>
+              <th>Full Coverage</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="footnote">Row colour driven by minimum coverage viability. <strong style="color:var(--green)">Green</strong> = included SMS ≥ min needs &nbsp;·&nbsp; <strong style="color:var(--yellow)">Yellow</strong> = ≥50% of min needs &nbsp;·&nbsp; <strong style="color:var(--red)">Red</strong> = &lt;50% of min needs</p>
+    </div>
+
+    <!-- TAB 2 -->
+    <div class="tab-pane" id="tab2" role="tabpanel">
+      <div class="tab-header">
+        <div>
+          <div class="tab-title">Problem 1 — Fixed 200 SMS (Current Growth Tier)</div>
+          <div class="tab-desc">All Growth accounts receive exactly 200 SMS regardless of property count. Works adequately for tiny accounts, completely breaks at scale.</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="t2-table">
+          <thead>
+            <tr>
+              <th>Properties</th>
+              <th>MRR ($)</th>
+              <th>Total SMS</th>
+              <th>Min Needs</th>
+              <th>Full Needs</th>
+              <th>Min Coverage</th>
+              <th>Full Coverage</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="footnote">Fixed 200 SMS allowance is unrelated to account size. Coverage collapses as property count grows.</p>
+    </div>
+
+    <!-- TAB 3 -->
+    <div class="tab-pane" id="tab3" role="tabpanel">
+      <div class="tab-header">
+        <div>
+          <div class="tab-title">Problem 2 — Fixed SMS per Property</div>
+          <div class="tab-desc">Giving every property the same SMS allowance sounds fair, but costs explode at scale due to power law pricing dynamics.</div>
+        </div>
+        <div class="tab-controls">
+          <label class="inline-input-label" for="inp-sms-per-prop">SMS/property:</label>
+          <input class="inline-input" id="inp-sms-per-prop" type="number" min="1" max="500" value="50">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="t3-table">
+          <thead>
+            <tr>
+              <th>Properties</th>
+              <th>MRR ($)</th>
+              <th>Total SMS</th>
+              <th>SMS Cost ($)</th>
+              <th>Cost % MRR</th>
+              <th>Min Needs</th>
+              <th>Full Needs</th>
+              <th>Min Coverage</th>
+              <th>Full Coverage</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="footnote">Cost % MRR thresholds: <strong style="color:var(--green)">≤15%</strong> sustainable &nbsp;·&nbsp; <strong style="color:var(--yellow)">15–30%</strong> warning &nbsp;·&nbsp; <strong style="color:var(--red)">&gt;30%</strong> dangerous</p>
+    </div>
+
+    <!-- TAB 4 -->
+    <div class="tab-pane" id="tab4" role="tabpanel">
+      <div class="tab-header">
+        <div>
+          <div class="tab-title">Package Pricing</div>
+          <div class="tab-desc">Gap-based packages fill the difference between the 10% MRR allowance and full coverage needs. Priced at a margin above blended cost.</div>
+        </div>
+        <div class="tab-controls" style="flex-direction:column;align-items:flex-end;gap:8px;">
+          <div class="slider-row">
+            <span class="slider-label">$/SMS:</span>
+            <input type="range" id="pkg-slider" min="320" max="400" value="360" step="1">
+            <span class="slider-value" id="pkg-price-display">$0.036</span>
+            <span class="slider-margin" id="pkg-margin-display">18.4% margin</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section A: Gap-based -->
+      <div class="section-heading">Section A — Gap-Based Package Recommendations <span>by property range</span></div>
+      <div class="table-wrap">
+        <table id="t4a-table">
+          <thead>
+            <tr>
+              <th>Property Range</th>
+              <th>Min Gap (SMS)</th>
+              <th>Min Package</th>
+              <th>Full Gap (SMS)</th>
+              <th>Full Package</th>
+              <th>$/SMS</th>
+              <th>vs Twilio</th>
+              <th>vs Sinch</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- Section B: Standard packages -->
+      <div class="section-heading">Section B — Standard Package Options <span>at fixed $ price points</span></div>
+      <div class="table-wrap">
+        <table id="t4b-table">
+          <thead>
+            <tr>
+              <th>Package Price</th>
+              <th>SMS Quantity</th>
+              <th>$/SMS</th>
+              <th>Covers (Min Needs)</th>
+              <th>Covers (Full Needs)</th>
+              <th>Margin %</th>
+              <th>vs Twilio</th>
+              <th>vs Sinch</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="footnote">vs Twilio and vs Sinch show this package's $/SMS as a multiple of Twilio ($0.0083) and Sinch EU ($0.055) list prices. Below 1× would undercut the carrier.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────────
+const MRR_DATA = [
+  { props: 1,   mrr: 12.44   },
+  { props: 5,   mrr: 43.59   },
+  { props: 10,  mrr: 70.94   },
+  { props: 30,  mrr: 115.88  },
+  { props: 50,  mrr: 160.81  },
+  { props: 100, mrr: 273.16  },
+  { props: 150, mrr: 385.50  },
+  { props: 200, mrr: 477.17  },
+  { props: 300, mrr: 660.50  },
+  { props: 500, mrr: 1027.17 },
+];
+
+const BLENDED_COST = 0.0304;
+const TWILIO_PRICE  = 0.0083;
+const SINCH_PRICE   = 0.0550;
+const PKG_SIZES = [50,100,200,300,500,750,1000,1500,2000,3000,5000,10000,15000,20000];
+const STD_PKG_PRICES = [5,10,15,20,25,30,40,50,75,100];
+const FIXED_SMS = 200;
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const fmt  = (n, d=0) => n.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtC = (n, d=2) => '$'+n.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtP = (n, d=1) => n.toFixed(d)+'%';
+
+function getAssumptions() {
+  return {
+    stays:   Math.max(1, +$('inp-stays').value   || 12),
+    minSms:  Math.max(1, +$('inp-min-sms').value || 1),
+    fullSms: Math.max(1, +$('inp-full-sms').value|| 4),
+  };
+}
+
+function getMrrPct() {
+  return Math.max(5, Math.min(30, +$('mrr-pct-slider').value || 10)) / 100;
+}
+
+function calcRow(d, a, mrrPct = 0.10) {
+  const included = Math.floor((d.mrr * mrrPct) / BLENDED_COST);
+  const minNeeds = d.props * a.stays * a.minSms;
+  const fullNeeds = d.props * a.stays * a.fullSms;
+  const minGap = Math.max(0, minNeeds - included);
+  const gap = Math.max(0, fullNeeds - included);
+  const gapCost = gap * BLENDED_COST;
+  return { ...d, included, minNeeds, fullNeeds, minGap, gap, gapCost };
+}
+
+function coverageClass(included, fullNeeds) {
+  if (included >= fullNeeds) return 'green';
+  if (included >= fullNeeds * 0.5) return 'yellow';
+  return 'red';
+}
+
+function statusPill(pct) {
+  if (pct >= 100) return '<span class="pill pill-green">✓ Works</span>';
+  if (pct >= 50)  return '<span class="pill pill-yellow">⚠ Tight</span>';
+  return '<span class="pill pill-red">✗ Broken</span>';
+}
+
+function costPctClass(pct) {
+  if (pct <= 15) return 'cell-green';
+  if (pct <= 30) return 'cell-yellow';
+  return 'cell-red';
+}
+
+function bestPackage(gap) {
+  for (const s of PKG_SIZES) { if (s >= gap) return s; }
+  return PKG_SIZES[PKG_SIZES.length - 1];
+}
+
+// ── Render Tab 1 ──────────────────────────────────────────────────────────────
+function renderTab1() {
+  const a = getAssumptions();
+  const mrrPct = getMrrPct();
+  const pctLabel = Math.round(mrrPct * 100);
+
+  $('mrr-pct-display').textContent = pctLabel + '%';
+  $('t1-title').textContent = `Proposed Model — ${pctLabel}% of MRR as SMS Budget`;
+  $('t1-desc').textContent = `Each account's SMS allowance = ${pctLabel}% of their MRR ÷ $0.0304 blended cost. Revenue-proportional and always sustainable.`;
+  $('t1-budget-col').textContent = `${pctLabel}% Budget ($)`;
+
+  const rows = MRR_DATA.map(d => calcRow(d, a, mrrPct));
+
+  const tbody = $('t1-table').querySelector('tbody');
+  tbody.innerHTML = rows.map(r => {
+    const minCovPct  = r.minNeeds > 0 ? Math.min(100, (r.included / r.minNeeds) * 100) : 100;
+    const fullCovPct = r.fullNeeds > 0 ? Math.min(100, (r.included / r.fullNeeds) * 100) : 100;
+    const minCls = minCovPct >= 100 ? 'green' : minCovPct >= 50 ? 'yellow' : 'red';
+    const rowCls = `row-${minCls}`;
+    const minPillCls = minCls;
+    const fullCls = fullCovPct >= 100 ? 'green' : fullCovPct >= 50 ? 'yellow' : 'red';
+    return `<tr class="${rowCls}">
+      <td>${fmt(r.props)}</td>
+      <td>${fmtC(r.mrr)}</td>
+      <td>${fmtC(r.mrr * mrrPct)}</td>
+      <td>${fmt(r.included)}</td>
+      <td>${fmt(r.minNeeds)}</td>
+      <td>${fmt(r.fullNeeds)}</td>
+      <td class="cell-${r.gap > 0 ? 'red' : 'green'}">${r.gap > 0 ? fmt(r.gap) : '—'}</td>
+      <td class="cell-${r.gap > 0 ? 'red' : 'green'}">${r.gap > 0 ? fmtC(r.gapCost) : '—'}</td>
+      <td><span class="pill pill-${minPillCls}">${fmtP(minCovPct,0)}</span></td>
+      <td><span class="pill pill-${fullCls}">${fmtP(fullCovPct,0)}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Render Tab 2 ──────────────────────────────────────────────────────────────
+function renderTab2() {
+  const a = getAssumptions();
+  const rows = MRR_DATA.map(d => {
+    const minNeeds = d.props * a.stays * a.minSms;
+    const fullNeeds = d.props * a.stays * a.fullSms;
+    const minCovPct = minNeeds > 0 ? Math.min(100, (FIXED_SMS / minNeeds) * 100) : 100;
+    const fullCovPct = fullNeeds > 0 ? Math.min(100, (FIXED_SMS / fullNeeds) * 100) : 100;
+    return { ...d, minNeeds, fullNeeds, minCovPct, fullCovPct };
+  });
+
+  const tbody = $('t2-table').querySelector('tbody');
+  tbody.innerHTML = rows.map(r => {
+    const rowCls = r.minCovPct >= 100 ? 'row-green' : r.minCovPct >= 50 ? 'row-yellow' : 'row-red';
+    const minCls  = r.minCovPct >= 100 ? 'cell-green' : r.minCovPct >= 50 ? 'cell-yellow' : 'cell-red';
+    const fullCls = r.fullCovPct >= 100 ? 'cell-green' : r.fullCovPct >= 50 ? 'cell-yellow' : 'cell-red';
+    return `<tr class="${rowCls}">
+      <td>${fmt(r.props)}</td>
+      <td>${fmtC(r.mrr)}</td>
+      <td>${fmt(FIXED_SMS)}</td>
+      <td>${fmt(r.minNeeds)}</td>
+      <td>${fmt(r.fullNeeds)}</td>
+      <td class="${minCls}">${fmtP(r.minCovPct, 0)}</td>
+      <td class="${fullCls}">${fmtP(r.fullCovPct, 0)}</td>
+      <td>${statusPill(r.fullCovPct)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Render Tab 3 ──────────────────────────────────────────────────────────────
+function renderTab3() {
+  const a = getAssumptions();
+  const smsPerProp = Math.max(1, +$('inp-sms-per-prop').value || 50);
+  const rows = MRR_DATA.map(d => {
+    const totalSms = d.props * smsPerProp;
+    const smsCost = totalSms * BLENDED_COST;
+    const costPct = (smsCost / d.mrr) * 100;
+    const minNeeds  = d.props * a.stays * a.minSms;
+    const fullNeeds = d.props * a.stays * a.fullSms;
+    const minCovPct  = minNeeds  > 0 ? Math.min(100, (totalSms / minNeeds)  * 100) : 100;
+    const fullCovPct = fullNeeds > 0 ? Math.min(100, (totalSms / fullNeeds) * 100) : 100;
+    return { ...d, totalSms, smsCost, costPct, minNeeds, fullNeeds, minCovPct, fullCovPct };
+  });
+
+  const maxCostPct = Math.max(...rows.map(r => r.costPct));
+  const minCostPct = Math.min(...rows.map(r => r.costPct));
+
+  const tbody = $('t3-table').querySelector('tbody');
+  tbody.innerHTML = rows.map(r => {
+    const rowCls = r.costPct <= 15 ? 'row-green' : r.costPct <= 30 ? 'row-yellow' : 'row-red';
+    const costCls = costPctClass(r.costPct);
+    const minCls  = r.minCovPct  >= 100 ? 'cell-green' : r.minCovPct  >= 50 ? 'cell-yellow' : 'cell-red';
+    const fullCls = r.fullCovPct >= 100 ? 'cell-green' : r.fullCovPct >= 50 ? 'cell-yellow' : 'cell-red';
+    return `<tr class="${rowCls}">
+      <td>${fmt(r.props)}</td>
+      <td>${fmtC(r.mrr)}</td>
+      <td>${fmt(r.totalSms)}</td>
+      <td>${fmtC(r.smsCost)}</td>
+      <td class="${costCls}">${fmtP(r.costPct, 1)}</td>
+      <td>${fmt(r.minNeeds)}</td>
+      <td>${fmt(r.fullNeeds)}</td>
+      <td class="${minCls}">${fmtP(r.minCovPct, 0)}</td>
+      <td class="${fullCls}">${fmtP(r.fullCovPct, 0)}</td>
+      <td>${statusPill(r.fullCovPct)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Render Tab 4 ──────────────────────────────────────────────────────────────
+function renderTab4() {
+  const a = getAssumptions();
+  const pkgPricePerSms = (+$('pkg-slider').value) / 10000;
+  const margin = ((pkgPricePerSms / BLENDED_COST) - 1) * 100;
+
+  $('pkg-price-display').textContent = '$' + pkgPricePerSms.toFixed(4);
+  $('pkg-margin-display').textContent = margin.toFixed(1) + '% margin';
+
+  const ranges = [
+    { label: '1–5 props',     short: '1–5',     dataPoints: [1, 5]    },
+    { label: '6–30 props',    short: '6–30',    dataPoints: [10, 30]  },
+    { label: '31–100 props',  short: '31–100',  dataPoints: [50, 100] },
+    { label: '101–200 props', short: '101–200', dataPoints: [150, 200]},
+    { label: '201–500 props', short: '201–500', dataPoints: [300, 500]},
+  ];
+
+  const allRows = MRR_DATA.map(d => calcRow(d, a, getMrrPct()));
+  const rowByProps = Object.fromEntries(allRows.map(r => [r.props, r]));
+
+  // Pre-compute avg min/full gaps per range
+  const rangeGaps = ranges.map(range => {
+    const minGaps  = range.dataPoints.map(p => rowByProps[p]?.minGap ?? 0);
+    const fullGaps = range.dataPoints.map(p => rowByProps[p]?.gap    ?? 0);
+    const avgMinGap  = Math.round(minGaps.reduce((s,v)=>s+v,0)  / minGaps.length);
+    const avgFullGap = Math.round(fullGaps.reduce((s,v)=>s+v,0) / fullGaps.length);
+    return { label: range.label, short: range.short, avgMinGap, avgFullGap };
+  });
+
+  const vsT = pkgPricePerSms / TWILIO_PRICE;
+  const vsS = pkgPricePerSms / SINCH_PRICE;
+  const vsTCls = vsT <= 2 ? 'cell-green' : vsT <= 4 ? '' : 'cell-yellow';
+
+  // ── Section A ──
+  const dash = '<span style="color:var(--text3)">—</span>';
+  const tbody4a = $('t4a-table').querySelector('tbody');
+  tbody4a.innerHTML = rangeGaps.map(r => {
+    const minPkgSms  = r.avgMinGap  > 0 ? bestPackage(r.avgMinGap)  : 0;
+    const fullPkgSms = r.avgFullGap > 0 ? bestPackage(r.avgFullGap) : 0;
+
+    const minGapCell  = r.avgMinGap  > 0 ? fmt(r.avgMinGap)  : dash;
+    const fullGapCell = r.avgFullGap > 0 ? fmt(r.avgFullGap) : dash;
+    const minPkgCell  = minPkgSms  > 0
+      ? `${fmt(minPkgSms)} <span style="color:var(--text3);font-size:11px">(${fmtC(minPkgSms * pkgPricePerSms)})</span>`
+      : '<span class="cell-green">Included</span>';
+    const fullPkgCell = fullPkgSms > 0
+      ? `${fmt(fullPkgSms)} <span style="color:var(--text3);font-size:11px">(${fmtC(fullPkgSms * pkgPricePerSms)})</span>`
+      : '<span class="cell-green">Included</span>';
+
+    return `<tr>
+      <td>${r.label}</td>
+      <td>${minGapCell}</td>
+      <td>${minPkgCell}</td>
+      <td>${fullGapCell}</td>
+      <td>${fullPkgCell}</td>
+      <td>$${pkgPricePerSms.toFixed(4)}</td>
+      <td class="${vsTCls}">${vsT.toFixed(2)}×</td>
+      <td>${vsS.toFixed(2)}×</td>
+    </tr>`;
+  }).join('');
+
+  // ── Section B ──
+  const tbody4b = $('t4b-table').querySelector('tbody');
+  tbody4b.innerHTML = STD_PKG_PRICES.map(price => {
+    const smsQty = Math.floor(price / pkgPricePerSms);
+    const actualPerSms = smsQty > 0 ? price / smsQty : pkgPricePerSms;
+    const marginPct = ((actualPerSms / BLENDED_COST) - 1) * 100;
+    const vsTb = actualPerSms / TWILIO_PRICE;
+    const vsSb = actualPerSms / SINCH_PRICE;
+    const mCls   = marginPct >= 20 ? 'cell-green' : marginPct >= 10 ? '' : 'cell-yellow';
+    const vsTbCls = vsTb <= 2 ? 'cell-green' : vsTb <= 4 ? '' : 'cell-yellow';
+
+    const minRanges  = rangeGaps.filter(r => r.avgMinGap  > 0 && smsQty >= r.avgMinGap).map(r => r.short);
+    const fullRanges = rangeGaps.filter(r => r.avgFullGap > 0 && smsQty >= r.avgFullGap).map(r => r.short);
+
+    return `<tr>
+      <td>${fmtC(price, 0)}</td>
+      <td>${fmt(smsQty)}</td>
+      <td>$${actualPerSms.toFixed(4)}</td>
+      <td>${minRanges.length  > 0 ? minRanges.join(', ')  : dash}</td>
+      <td>${fullRanges.length > 0 ? fullRanges.join(', ') : dash}</td>
+      <td class="${mCls}">${fmtP(marginPct, 1)}</td>
+      <td class="${vsTbCls}">${vsTb.toFixed(2)}×</td>
+      <td>${vsSb.toFixed(2)}×</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Render all ────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderTab1();
+  renderTab2();
+  renderTab3();
+  renderTab4();
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Input listeners ───────────────────────────────────────────────────────────
+['inp-stays','inp-min-sms','inp-full-sms','inp-sms-per-prop'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', renderAll);
+});
+
+$('mrr-pct-slider').addEventListener('input', () => { renderTab1(); renderTab4(); });
+$('pkg-slider').addEventListener('input', renderTab4);
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderAll();
+</script>
+</body>
+</html>
